@@ -13,7 +13,6 @@ import (
 
 	"github.com/tink-crypto/tink-go/v2/keyset"
 	"github.com/tink-crypto/tink-go/v2/mac"
-	"github.com/tink-crypto/tink-go/v2/mac/subtle"
 	common_go_proto "github.com/tink-crypto/tink-go/v2/proto/common_go_proto"
 	tinkpb "github.com/tink-crypto/tink-go/v2/proto/tink_go_proto"
 	"google.golang.org/protobuf/proto"
@@ -32,7 +31,7 @@ const (
 	RawPrefix        = ""
 
 	tagSize = 32
-	keyURI  = "projects/mineral-minutia-820/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
+	keyURI  = "projects/core-eso/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
 )
 
 var (
@@ -64,10 +63,10 @@ func main() {
 	//****************
 
 	log.Println("2.  Create tink suble.HMAC using secret")
-	tk, err := subtle.NewHMAC(common_go_proto.HashType_name[int32(common_go_proto.HashType_SHA256)], []byte(secret), tagSize)
-	if err != nil {
-		log.Fatal(err.Error())
-	}
+	// tk, err := subtle.NewHMAC(common_go_proto.HashType_name[int32(common_go_proto.HashType_SHA256)], []byte(secret), tagSize)
+	// if err != nil {
+	// 	log.Fatal(err.Error())
+	// }
 
 	k := &hmacpb.HmacKey{
 		Version: 0,
@@ -75,7 +74,7 @@ func main() {
 			Hash:    common_go_proto.HashType_SHA256,
 			TagSize: tagSize,
 		},
-		KeyValue: tk.Key,
+		KeyValue: []byte(secret),
 	}
 	log.Printf("    Tink HmacKey Key: %v", base64.StdEncoding.EncodeToString(k.GetKeyValue()))
 
@@ -109,13 +108,13 @@ func main() {
 
 	// Encrypt the serialized keyset with kms
 	ctx := context.Background()
-	gcpClient, err := gcpkms.NewClientWithOptions(ctx, "gcp-kms://")
+	gcpclient, err := gcpkms.NewClient(ctx, "gcp-kms://")
 	if err != nil {
 		log.Fatal(err)
 	}
-	registry.RegisterKMSClient(gcpClient)
+	registry.RegisterKMSClient(gcpclient)
 
-	backend, err := gcpClient.GetAEAD("gcp-kms://" + keyURI)
+	backend, err := gcpclient.GetAEAD("gcp-kms://" + keyURI)
 	if err != nil {
 		log.Printf("Could not acquire KMS Hmac %v", err)
 		return

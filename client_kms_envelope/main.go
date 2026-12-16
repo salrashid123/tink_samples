@@ -16,22 +16,25 @@ import (
 	"github.com/tink-crypto/tink-go/v2/core/registry"
 )
 
-const (
-	keyURI = "gcp-kms://projects/mineral-minutia-820/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
-)
-
 func main() {
 	// https://github.com/google/tink/issues/509
 
+	const keyURI = "gcp-kms://projects/core-eso/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
 	ctx := context.Background()
-	gcpClient, err := gcpkms.NewClientWithOptions(ctx, "gcp-kms://")
+	gcpclient, err := gcpkms.NewClient(ctx, keyURI)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-	registry.RegisterKMSClient(gcpClient)
+	registry.RegisterKMSClient(gcpclient)
 
 	dek := aead.AES256GCMKeyTemplate()
-	kh, err := keyset.NewHandle(aead.KMSEnvelopeAEADKeyTemplate(keyURI, dek))
+
+	template, err := aead.CreateKMSEnvelopeAEADKeyTemplate(keyURI, dek)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	kh, err := keyset.NewHandle(template)
 	if err != nil {
 		log.Fatal(err)
 	}

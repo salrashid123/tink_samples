@@ -16,21 +16,18 @@ import (
 	"github.com/tink-crypto/tink-go/v2/core/registry"
 )
 
-const (
-	keyURI = "gcp-kms://projects/mineral-minutia-820/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
-)
-
 func main() {
 
+	const keyURI = "gcp-kms://projects/core-eso/locations/us-central1/keyRings/mykeyring/cryptoKeys/key1"
 	ctx := context.Background()
-	gcpClient, err := gcpkms.NewClientWithOptions(ctx, "gcp-kms://")
+	gcpclient, err := gcpkms.NewClient(ctx, keyURI)
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
-	registry.RegisterKMSClient(gcpClient)
+	registry.RegisterKMSClient(gcpclient)
 
 	// generate wrapping AEAD w/ KMS
-	a, err := gcpClient.GetAEAD(keyURI)
+	a, err := gcpclient.GetAEAD(keyURI)
 	if err != nil {
 		log.Printf("Could not acquire KMS AEAD %v", err)
 		return
